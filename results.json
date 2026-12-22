@@ -1,0 +1,155 @@
+{
+  "env": {
+    "python": "3.13.5",
+    "sqlite": "3.46.1",
+    "cpu_count": 8,
+    "n_orders": 120000,
+    "n_items": 359923,
+    "db_size_mb": 13.64,
+    "concurrency": 50,
+    "n_reads": 60,
+    "n_writes": 200,
+    "index_build_ms": 240.4
+  },
+  "plans_before": {
+    "orders_feed": [
+      "SCAN orders",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "items_single": [
+      "SCAN order_items"
+    ],
+    "items_batch_in": [
+      "SCAN order_items"
+    ]
+  },
+  "plans_after": {
+    "orders_feed": [
+      "SEARCH orders USING INDEX idx_orders_tenant_status_created (tenant_id=? AND status=?)"
+    ],
+    "items_single": [
+      "SEARCH order_items USING INDEX idx_items_order_id (order_id=?)"
+    ],
+    "items_batch_in": [
+      "SEARCH order_items USING INDEX idx_items_order_id (order_id=?)"
+    ]
+  },
+  "stages": [
+    {
+      "stage": "0_ai_naive",
+      "elapsed_s": 14.43,
+      "read_rps": 4.16,
+      "read_p50_ms": 237.0,
+      "read_p95_ms": 251.87,
+      "read_p99_ms": 259.82,
+      "e2e_p50_ms": 237.01,
+      "e2e_p95_ms": 251.88,
+      "e2e_p99_ms": 259.83,
+      "read_errors": 0,
+      "write_errors": 0,
+      "queries_per_req": 21,
+      "event_loop_lag_p50_ms": 14419.72,
+      "event_loop_lag_p95_ms": 14419.72,
+      "event_loop_lag_max_ms": 14419.72,
+      "write_throughput_eps": 2985.4
+    },
+    {
+      "stage": "1_threadpool_offload",
+      "elapsed_s": 2.152,
+      "read_rps": 25.56,
+      "read_p50_ms": 1144.05,
+      "read_p95_ms": 1704.03,
+      "read_p99_ms": 1838.88,
+      "e2e_p50_ms": 1144.05,
+      "e2e_p95_ms": 1947.16,
+      "e2e_p99_ms": 2006.11,
+      "read_errors": 5,
+      "write_errors": 10,
+      "queries_per_req": 21,
+      "event_loop_lag_p50_ms": 0.11,
+      "event_loop_lag_p95_ms": 1.48,
+      "event_loop_lag_max_ms": 5.94,
+      "write_throughput_eps": 2201.0
+    },
+    {
+      "stage": "2_wal_and_batch_writes",
+      "elapsed_s": 2.204,
+      "read_rps": 27.22,
+      "read_p50_ms": 1203.26,
+      "read_p95_ms": 1799.88,
+      "read_p99_ms": 1839.04,
+      "e2e_p50_ms": 1203.26,
+      "e2e_p95_ms": 2107.84,
+      "e2e_p99_ms": 2128.09,
+      "read_errors": 0,
+      "write_errors": 0,
+      "queries_per_req": 21,
+      "event_loop_lag_p50_ms": 0.12,
+      "event_loop_lag_p95_ms": 1.5,
+      "event_loop_lag_max_ms": 6.58,
+      "write_throughput_eps": 214220.1
+    },
+    {
+      "stage": "3_no_n_plus_1",
+      "elapsed_s": 0.332,
+      "read_rps": 180.62,
+      "read_p50_ms": 172.76,
+      "read_p95_ms": 259.53,
+      "read_p99_ms": 265.09,
+      "e2e_p50_ms": 172.76,
+      "e2e_p95_ms": 302.35,
+      "e2e_p99_ms": 315.86,
+      "read_errors": 0,
+      "write_errors": 0,
+      "queries_per_req": 2,
+      "event_loop_lag_p50_ms": 0.75,
+      "event_loop_lag_p95_ms": 2.0,
+      "event_loop_lag_max_ms": 5.04,
+      "write_throughput_eps": 294091.9
+    },
+    {
+      "stage": "4_composite_btree_index",
+      "elapsed_s": 0.199,
+      "read_rps": 302.23,
+      "read_p50_ms": 71.1,
+      "read_p95_ms": 109.98,
+      "read_p99_ms": 115.19,
+      "e2e_p50_ms": 71.1,
+      "e2e_p95_ms": 129.46,
+      "e2e_p99_ms": 129.76,
+      "read_errors": 0,
+      "write_errors": 0,
+      "queries_per_req": 2,
+      "event_loop_lag_p50_ms": 0.51,
+      "event_loop_lag_p95_ms": 0.99,
+      "event_loop_lag_max_ms": 1.05,
+      "write_throughput_eps": 281876.6
+    }
+  ],
+  "stage4_sustained": {
+    "stage": "4_sustained_500_reads",
+    "elapsed_s": 0.906,
+    "read_rps": 551.94,
+    "read_p50_ms": 86.89,
+    "read_p95_ms": 106.17,
+    "read_p99_ms": 114.02,
+    "e2e_p50_ms": 478.39,
+    "e2e_p95_ms": 867.41,
+    "e2e_p99_ms": 897.17,
+    "read_errors": 0,
+    "write_errors": 0,
+    "queries_per_req": 2,
+    "event_loop_lag_p50_ms": 0.61,
+    "event_loop_lag_p95_ms": 1.13,
+    "event_loop_lag_max_ms": 1.41,
+    "write_throughput_eps": 259497.3
+  },
+  "summary": {
+    "rps_speedup_x": 72.7,
+    "p95_speedup_x": 2.3,
+    "p99_speedup_x": 2.3,
+    "e2e_p95_speedup_x": 1.9,
+    "lag_max_reduction_x": 13733.1,
+    "write_speedup_x": 94.4
+  }
+}
